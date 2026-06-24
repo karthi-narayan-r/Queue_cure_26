@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Queue Cure '26 - Interactive Full-Stack Demo</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap">
+  <style>
+    /* Premium Glassmorphism Theme variables */
+    :root {
+      --bg-color: #0b0f19;
+      --bg-gradient: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 50%, #020617 100%);
+      --card-bg: rgba(15, 23, 42, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-border-glow: rgba(59, 130, 246, 0.15);
+      
+      --primary: #10b981; /* Emerald active status */
+      --primary-glow: rgba(16, 185, 129, 0.3);
+      --secondary: #0ea5e9; /* Sky Blue patient waiting */
+      --secondary-glow: rgba(14, 165, 233, 0.3);
+      --warning: #f59e0b; /* Amber break status */
+      --warning-glow: rgba(245, 158, 11, 0.3);
+      --danger: #ef4444; /* Rose emergency priority */
+      --danger-glow: rgba(239, 68, 68, 0.3);
+      
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dark: #64748b;
+      
+      --glass-blur: blur(16px);
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background: var(--bg-color);
+      background-image: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+      padding-bottom: 220px; /* Space for the bottom socket logger */
+    }
+
+    header {
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(8px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 22px;
+    }
+
+    .logo svg {
+      width: 28px;
+      height: 28px;
+      fill: #38bdf8;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-active { background: rgba(16, 185, 129, 0.15); color: var(--primary); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-waiting { background: rgba(14, 165, 233, 0.15); color: var(--secondary); border: 1px solid rgba(14, 165, 233, 0.3); }
+    .badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .status-dot.active { background-color: var(--primary); box-shadow: 0 0 8px var(--primary); }
+    
+    .gradient-text {
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .glass-panel {
+      background: var(--card-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      transition: var(--transition);
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.8), var(--card-border-glow);
+    }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+      border: none;
+      color: white;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 12px 20px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .btn-gradient:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 25px rgba(79, 70, 229, 0.45);
+      filter: brightness(1.1);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);
+    }
+    
+    .btn-danger:hover {
+      box-shadow: 0 8px 25px rgba(220, 38, 38, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    input[type="text"], input[type="number"], select {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 10px;
+      outline: none;
+      font-size: 14px;
+      transition: var(--transition);
+      width: 100%;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+    }
+
+    /* Split Screen Layout */
+    .app-workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      max-width: 1750px;
+      margin: 25px auto;
+      padding: 0 25px;
+    }
+
+    @media (max-width: 1200px) {
+      .app-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .screen-header {
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 16px;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+    }
+
+    .screen-content {
+      padding: 25px;
+    }
+
+    /* Screen 1: Receptionist styles */
+    .panel-group {
+      margin-bottom: 25px;
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      padding-bottom: 6px;
+    }
+
+    .config-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 13px;
+    }
+
+    .checkbox-container input {
+      display: none;
+    }
+
+    .checkbox-custom {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--text-muted);
+      border-radius: 4px;
+      display: inline-block;
+      position: relative;
+      transition: var(--transition);
+    }
+
+    .checkbox-container input:checked + .checkbox-custom {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .checkbox-container input:checked + .checkbox-custom::after {
+      content: "✔";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 10px;
+    }
+
+    /* Active Serving elements */
+    .recept-active-card {
+      background: radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.08) 0%, rgba(15, 23, 42, 0.5) 85%);
+      border: 1px solid rgba(16, 185, 129, 0.15);
+      border-radius: 16px;
+      padding: 30px;
+      text-align: center;
+      position: relative;
+      animation: border-pulse 3s infinite;
+    }
+
+    .recept-active-card.emergency-active {
+      background: radial-gradient(circle at 100% 0%, rgba(239, 68, 68, 0.08) 0%, rgba(15, 23, 42, 0.5) 85%);
+      border: 1px solid rgba(239, 68, 68, 0.15);
+      animation: emergency-pulse 2s infinite;
+    }
+
+    @keyframes border-pulse {
+      0%, 100% { border-color: rgba(16, 185, 129, 0.15); }
+      50% { border-color: rgba(16, 185, 129, 0.4); box-shadow: 0 0 15px rgba(16, 185, 129, 0.1); }
+    }
+
+    @keyframes emergency-pulse {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.15); }
+      50% { border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 0 15px rgba(239, 68, 68, 0.1); }
+    }
+
+    .recept-token-number {
+      font-size: 56px;
+      font-weight: 800;
+      color: var(--primary);
+      text-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+      margin: 10px 0;
+    }
+    
+    .emergency-active .recept-token-number {
+      color: var(--danger);
+      text-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+    }
+
+    .recept-active-name {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .recept-timer-pill {
+      font-family: monospace;
+      font-size: 15px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 4px 12px;
+      border-radius: 20px;
+      display: inline-block;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .recept-active-btns {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-mini-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-mini-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .stat-mini-val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    /* Queue lists and tables */
+    .queue-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .queue-table th, .queue-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 14px;
+    }
+
+    .queue-table th {
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+    }
+
+    .queue-table tr.priority-tr {
+      background: rgba(239, 68, 68, 0.03);
+    }
+
+    .action-circle-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .action-circle-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .action-circle-btn.delete-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .action-circle-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    .priority-pill {
+      font-size: 9px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: var(--danger);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    .undo-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(56, 189, 248, 0.04);
+      border: 1px dashed rgba(56, 189, 248, 0.2);
+      padding: 10px 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* Screen 2: Patient display layout */
+    .serving-billboard {
+      background: radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.12) 0%, rgba(15, 23, 42, 0.6) 100%);
+      border: 1.5px solid rgba(14, 165, 233, 0.2);
+      border-radius: 20px;
+      padding: 40px 30px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .giant-token {
+      font-size: 110px;
+      font-weight: 900;
+      line-height: 1;
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 15px 0;
+      filter: drop-shadow(0 0 20px rgba(14, 165, 233, 0.3));
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .billboard-name {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .billboard-stats-row {
+      display: flex;
+      gap: 20px;
+    }
+
+    .billboard-stat-box {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 8px 18px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 120px;
+    }
+
+    .waiting-list-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 15px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+
+    .waiting-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: var(--transition);
+    }
+
+    .waiting-card:hover {
+      background: rgba(255, 255, 255, 0.04);
+      transform: translateX(3px);
+    }
+
+    .waiting-card.priority-card {
+      border-left: 3px solid var(--danger);
+      background: rgba(239, 68, 68, 0.02);
+    }
+
+    .mini-token {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .priority-card .mini-token {
+      border-color: rgba(239, 68, 68, 0.25);
+      color: var(--danger);
+    }
+
+    .doctor-break-alert {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px dashed var(--warning);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .doctor-break-alert.emergency-alert {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px dashed var(--danger);
+    }
+
+    /* Socket.io Event Logger panel (Absolute bottom) */
+    .socket-logger-panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 180px;
+      background: rgba(8, 12, 22, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1.5px solid rgba(56, 189, 248, 0.2);
+      z-index: 1000;
+      padding: 15px 25px;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+    }
+
+    .logger-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .logger-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logger-terminal {
+      background: #020617;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      height: 110px;
+      padding: 10px 15px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .log-line {
+      margin-bottom: 4px;
+      line-height: 1.5;
+    }
+
+    .log-time { color: var(--text-dark); margin-right: 8px; }
+    .log-event-emit { color: #f43f5e; font-weight: 600; }
+    .log-event-rcv { color: #10b981; font-weight: 600; }
+    .log-payload { color: #38bdf8; }
+
+    /* Animations */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade {
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    .qr-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      padding: 12px 18px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    .unmute-banner-box {
+      background: linear-gradient(90deg, #3b82f6, #4f46e5);
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Dashboard Top Header -->
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24">
+        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/>
+      </svg>
+      <span>Queue Cure <span class="gradient-text">Interactive Demo</span></span>
+    </div>
+    <div style="display: flex; gap: 15px;">
+      <div class="badge badge-active">
+        <span class="status-dot active"></span> Local Sync Gateway
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Dual Console Split Screen -->
+  <div class="app-workspace">
+    
+    <!-- LEFT PANEL: SCREEN 1 - RECEPTIONIST VIEW -->
+    <div class="glass-panel" style="overflow: hidden;">
+      <div class="screen-header">
+        <span>Screen 1 — Receptionist View</span>
+        <span class="badge badge-waiting" style="font-size: 9px; padding: 4px 8px;">Desk Console</span>
+      </div>
+      
+      <div class="screen-content">
+        
+        <!-- Stats Widgets -->
+        <div class="stats-strip">
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">Waiting</div>
+            <div class="stat-mini-val" id="statWaiting">0</div>
+          </div>
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">Completed</div>
+            <div class="stat-mini-val" id="statCompleted">0</div>
+          </div>
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">No Show</div>
+            <div class="stat-mini-val" id="statNoShow">0</div>
+          </div>
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">Last Token</div>
+            <div class="stat-mini-val" id="statLastToken">0</div>
+          </div>
+        </div>
+
+        <!-- Configurations Panel -->
+        <div class="panel-group">
+          <div class="panel-title">Clinic Configurations</div>
+          <div class="config-row">
+            <div class="form-group">
+              <label>Avg Service Duration (Min)</label>
+              <input type="number" id="avgTimeInput" min="1" max="60" value="10">
+            </div>
+            <div class="form-group">
+              <label>Doctor Availability</label>
+              <select id="doctorStatusSelect">
+                <option value="active">Active & serving</option>
+                <option value="break">On short break</option>
+                <option value="emergency">Emergency Cases Only</option>
+              </select>
+            </div>
+          </div>
+          <button id="saveConfigBtn" class="btn-gradient" style="width: 100%; justify-content: center;">
+            Apply Settings Changes
+          </button>
+        </div>
+
+        <!-- Add Patient Box -->
+        <div class="panel-group">
+          <div class="panel-title">Register Outpatient</div>
+          <form id="addPatientForm">
+            <div class="form-group">
+              <label>Patient Full Name</label>
+              <input type="text" id="patientNameInput" placeholder="Enter patient name..." required autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label class="checkbox-container">
+                <input type="checkbox" id="priorityCheckbox">
+                <span class="checkbox-custom"></span>
+                <span style="font-weight: 500;">Mark Priority (Senior Citizen / Critical Case)</span>
+              </label>
+            </div>
+            <button type="submit" class="btn-gradient" style="width: 100%; justify-content: center;">
+              ➕ Add Patient to Queue
+            </button>
+          </form>
+        </div>
+
+        <!-- Undo Alert Ribbon -->
+        <div class="undo-bar" id="undoBar" style="display: none;">
+          <span style="font-size: 12px; color: var(--secondary);">Action completed. You can undo this step.</span>
+          <button id="undoBtn" class="btn-gradient btn-secondary" style="padding: 5px 12px; font-size: 11px; border-radius: 6px;">
+            ↺ Undo Action
+          </button>
+        </div>
+
+        <!-- Serving Outpatient Console -->
+        <div class="panel-group">
+          <div class="panel-title">Currently Serving Consultation</div>
+          <div id="activeContainer">
+            <!-- Populated via JS state -->
+          </div>
+          <button id="callNextBtn" class="btn-gradient" style="width: 100%; justify-content: center; margin-top: 15px; font-size: 15px; padding: 14px;">
+            📢 Call Next Outpatient
+          </button>
+        </div>
+
+        <!-- Upcoming Lineup -->
+        <div class="panel-group" style="margin-bottom: 0;">
+          <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>Lineup Waitlist</span>
+            <button id="resetQueueBtn" class="btn-gradient btn-danger" style="padding: 4px 10px; font-size: 10px; border-radius: 6px;">
+              ⚠️ Reset Queue
+            </button>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="queue-table">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Patient Name</th>
+                  <th>Est. Wait</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="queueBody">
+                <!-- Populated via JS state -->
+              </tbody>
+            </table>
+            <div id="queueEmptyState" style="text-align: center; padding: 30px; color: var(--text-dark); font-size: 13px;">
+              No patients waiting in queue.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: SCREEN 2 - PATIENT waiting room view -->
+    <div class="glass-panel" style="overflow: hidden;">
+      <div class="screen-header" style="color: var(--primary);">
+        <span>Screen 2 — Patient Waiting Room View</span>
+        <span class="badge badge-active" style="font-size: 9px; padding: 4px 8px;">TV Display</span>
+      </div>
+      
+      <div class="screen-content">
+        
+        <!-- Voice Announcement Banner -->
+        <div class="unmute-banner-box" id="audioBanner">
+          <span>🔊 Voice Announcements are muted by default browser security.</span>
+          <button class="btn-gradient" id="audioEnableBtn" style="padding: 5px 12px; font-size: 11px; border-radius: 6px; background: white; color: #3b82f6; box-shadow: none;">
+            Enable Voice
+          </button>
+        </div>
+
+        <!-- Doctor Break Warning Display -->
+        <div class="doctor-break-alert" id="breakAlert" style="display: none;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="#f59e0b"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+          <div>
+            <h5 style="color: var(--warning); font-weight: 700; font-size: 13px;" id="breakAlertTitle">Doctor is currently on break</h5>
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" id="breakAlertText">Consultations will resume shortly. Queue waiting times adjusted.</p>
+          </div>
+        </div>
+
+        <!-- Serving Billboard -->
+        <div class="serving-billboard" id="billboardContainer">
+          <!-- Populated via JS state -->
+        </div>
+
+        <!-- Live Queue Lineup -->
+        <div style="margin-top: 25px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h4 style="font-size: 15px; font-weight: 700;">Upcoming Waitlist</h4>
+            <div class="badge badge-waiting" id="waitingCountBadge">0 patients waiting</div>
+          </div>
+          
+          <div class="waiting-list-flow" id="waitingQueueList">
+            <!-- Populated via JS state -->
+          </div>
+        </div>
+
+        <!-- QR Mobile Checkin Widget -->
+        <div class="qr-badge">
+          <div style="background: white; padding: 6px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
+            <svg width="60" height="60" viewBox="0 0 29 29" shape-rendering="crispEdges">
+              <path fill="#000000" d="M0 0h7v7H0zm22 0h7v7h-7zM0 22h7v7H0zM2 2h3v3H2zm22 0h3v3h-3zM2 24h3v3H2zM9 0h2v1H9zm4 0h3v2h-3zm5 0h1v4h-1zm3 0h1v2h-1zm-13 2h1v1H9zm1 2h2v2H10zm3-2h2v4h-2zm9 1h1v2h-1zm2 1h1v1h-1zm-6 2h2v1h-2zm3 0h3v1h-3zm-13 2h2v1H6zm4 0h1v1h-1zm2 0h1v2h-1zm4 0h1v1h-1zm3 0h2v1h-2zm-12 2h3v1H8zm4 0h1v1h-1zm2 0h1v2h-1zm4 0h3v1h-4zm-10 2h1v1H8zm3 0h1v2h-1zm2 0h3v1h-3zm4 0h2v1h-2zm3 0h2v2h-2zm-14 2h1v1H6zm3 0h2v1H9zm5 0h1v1h-1zm2 0h2v1h-2zm3 0h1v1h-1zm2 0h3v1h-3z" />
+            </svg>
+          </div>
+          <div>
+            <h5 style="font-size: 13px; font-weight: 700; margin-bottom: 2px;">Check queue from cafeteria</h5>
+            <p style="font-size: 11px; color: var(--text-muted); line-height: 1.4;">Scan code to mirror waiting times on your phone. You will get alerts before your turn.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM PANEL: SOCKET.IO SYSTEM LOGS (Fills user requirements with visual proof) -->
+  <div class="socket-logger-panel">
+    <div class="logger-header">
+      <div class="logger-title">
+        <span class="status-dot active"></span>
+        <span>Live WebSockets Event Console</span>
+      </div>
+      <button class="btn-gradient btn-secondary" onclick="clearLogs()" style="padding: 4px 10px; font-size: 10px; border-radius: 6px;">
+        Clear Event Console
+      </button>
+    </div>
+    <div class="logger-terminal" id="terminalLog">
+      <div class="log-line"><span class="log-time">[00:00:00]</span> <span style="color: #64748b;">[System] WebSockets simulation gateway initialized. Listening on port 3000...</span></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE SIMULATION LOGIC -->
+  <script>
+    // State management
+    let state = {
+      averageTime: 10,
+      doctorStatus: 'active',
+      patients: [],
+      lastToken: 0
+    };
+
+    const stateHistory = [];
+    let isAudioEnabled = false;
+    let activeTimer = null;
+    let activeTimerSec = 0;
+
+    // Log terminal helper
+    function logEvent(type, eventName, payload) {
+      const terminal = document.getElementById('terminalLog');
+      const timeStr = new Date().toLocaleTimeString([], { hour12: false });
+      
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      
+      const badge = type === 'emit' 
+        ? `<span class="log-event-emit">[EMIT]</span>`
+        : `<span class="log-event-rcv">[RCV]</span>`;
+        
+      line.innerHTML = `
+        <span class="log-time">[${timeStr}]</span> 
+        <span style="color: #64748b;">[Socket.io]</span> 
+        ${badge} <span style="font-weight: 600;">'${eventName}'</span> 
+        &rarr; <span class="log-payload">${JSON.stringify(payload)}</span>
+      `;
+      
+      terminal.appendChild(line);
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function clearLogs() {
+      document.getElementById('terminalLog').innerHTML = `
+        <div class="log-line"><span class="log-time">[System]</span> <span style="color: #64748b;">Logs cleared. Gateways active.</span></div>
+      `;
+    }
+
+    // Save history for Undo operations
+    function saveHistory() {
+      stateHistory.push(JSON.stringify(state));
+      if (stateHistory.length > 10) stateHistory.shift();
+      document.getElementById('undoBar').style.display = 'flex';
+    }
+
+    // Speech announcement synthesizer
+    function speakAnnounce(tokenNumber, name) {
+      if (!isAudioEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const sentence = `Token number ${tokenNumber}. ${obfuscateName(name)}. Please proceed to the consultation room.`;
+      const utterance = new SpeechSynthesisUtterance(sentence);
+      utterance.rate = 0.9;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Obfuscate patient names for privacy compliance
+    function obfuscateName(name) {
+      if (!name) return "Unknown";
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0];
+      return `${parts[0]} ${parts[1][0]}.`;
+    }
+
+    // Recalculate estimated wait times based on actual moving averages
+    function calculateWaitEstimates() {
+      const activePatient = state.patients.find(p => p.status === 'active');
+      const completedPatients = state.patients.filter(p => p.status === 'completed' && p.actualDuration);
+      
+      let speed = state.averageTime;
+      if (completedPatients.length > 0) {
+        const totalDuration = completedPatients.reduce((sum, p) => sum + p.actualDuration, 0);
+        const actualAvg = (totalDuration / completedPatients.length) / 60000;
+        speed = Math.round((state.averageTime * 0.4) + (actualAvg * 0.6));
+        if (speed < 1) speed = 1;
+      }
+
+      let activeElapsed = 0;
+      if (activePatient && activePatient.calledTime) {
+        activeElapsed = (Date.now() - activePatient.calledTime) / 60000;
+      }
+
+      const waiting = state.patients.filter(p => p.status === 'waiting');
+      waiting.forEach((p, idx) => {
+        let wait = 0;
+        if (activePatient) {
+          wait += Math.max(0, speed - activeElapsed);
+        }
+        wait += idx * speed;
+        
+        if (state.doctorStatus === 'break') wait += 15;
+        if (state.doctorStatus === 'emergency') wait += 30;
+        
+        p.estimatedWait = Math.round(wait);
+      });
+    }
+
+    // Reorder priorities: priority list goes first, then normal patients
+    function sortQueue() {
+      const nonWaiting = state.patients.filter(p => p.status !== 'waiting');
+      const waiting = state.patients.filter(p => p.status === 'waiting');
+      const priority = waiting.filter(p => p.priority);
+      const normal = waiting.filter(p => !p.priority);
+      state.patients = [...nonWaiting, ...priority, ...normal];
+    }
+
+    // Main sync updates execution
+    function syncDashboards(skipLog = false) {
+      calculateWaitEstimates();
+      
+      const activePatient = state.patients.find(p => p.status === 'active');
+      const waiting = state.patients.filter(p => p.status === 'waiting');
+      const completed = state.patients.filter(p => p.status === 'completed');
+      const noshow = state.patients.filter(p => p.status === 'noshow');
+
+      // Create update payload for logging
+      const payload = {
+        activePatient: activePatient ? activePatient.tokenNumber : null,
+        waitingCount: waiting.length,
+        completedCount: completed.length,
+        noshowCount: noshow.length,
+        lastToken: state.lastToken
+      };
+
+      if (!skipLog) {
+        logEvent('rcv', 'state-updated', payload);
+      }
+
+      // Update counters
+      document.getElementById('statWaiting').textContent = waiting.length;
+      document.getElementById('statCompleted').textContent = completed.length;
+      document.getElementById('statNoShow').textContent = noshow.length;
+      document.getElementById('statLastToken').textContent = state.lastToken;
+      document.getElementById('waitingCountBadge').textContent = `${waiting.length} patient${waiting.length !== 1 ? 's' : ''} waiting`;
+
+      // Render Receptionist Active View
+      renderReceptActive(activePatient);
+
+      // Render TV Display Active View
+      renderDisplayActive(activePatient);
+
+      // Render Receptionist Queue Table
+      renderReceptQueue(waiting);
+
+      // Render TV Display Queue List
+      renderDisplayQueue(waiting);
+
+      // Render Banners
+      handleDoctorBanners();
+    }
+
+    // Banners Handler
+    function handleDoctorBanners() {
+      const alertBox = document.getElementById('breakAlert');
+      const title = document.getElementById('breakAlertTitle');
+      const text = document.getElementById('breakAlertText');
+
+      if (state.doctorStatus === 'break') {
+        alertBox.style.display = 'flex';
+        alertBox.className = 'doctor-break-alert';
+        title.textContent = 'Doctor is currently on break';
+        text.textContent = 'Consultations will resume shortly. Queue waiting times adjusted.';
+      } else if (state.doctorStatus === 'emergency') {
+        alertBox.style.display = 'flex';
+        alertBox.className = 'doctor-break-alert emergency-alert';
+        title.textContent = 'Critical Emergency in progress';
+        text.textContent = 'The doctor is attending an emergency case. Normal lineup is delayed.';
+      } else {
+        alertBox.style.display = 'none';
+      }
+    }
+
+    // Render receptionist active section
+    function renderReceptActive(patient) {
+      const container = document.getElementById('activeContainer');
+      if (activeTimer) {
+        clearInterval(activeTimer);
+        activeTimer = null;
+      }
+
+      if (!patient) {
+        container.innerHTML = `<div class="empty-state" style="text-align:center; color: var(--text-dark); padding: 30px 0;">No active patient. Click "Call Next" to serve.</div>`;
+        return;
+      }
+
+      activeTimerSec = Math.floor((Date.now() - patient.calledTime) / 1000);
+      const isEmergency = patient.priority;
+
+      container.innerHTML = `
+        <div class="recept-active-card ${isEmergency ? 'emergency-active' : ''} animate-fade">
+          <div class="badge ${isEmergency ? 'badge-danger' : 'badge-active'}" style="position: absolute; top: 12px; right: 12px;">
+            ${isEmergency ? '🚨 PRIORITY' : '🟢 ACTIVE'}
+          </div>
+          <div class="stat-mini-label">Active Outpatient</div>
+          <div class="recept-token-number">#${patient.tokenNumber}</div>
+          <div class="recept-active-name">${patient.name}</div>
+          <div class="recept-timer-pill" id="receptTimer">Session: 00:00</div>
+          <div class="recept-active-btns">
+            <button class="btn-gradient" id="completeBtn" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">✓ Complete</button>
+            <button class="btn-gradient btn-secondary" id="noshowBtn" style="color: var(--danger); border-color: rgba(239, 68, 68, 0.2);">✗ No Show</button>
+          </div>
+        </div>
+      `;
+
+      function updateTimer() {
+        activeTimerSec++;
+        const mins = Math.floor(activeTimerSec / 60).toString().padStart(2, '0');
+        const secs = (activeTimerSec % 60).toString().padStart(2, '0');
+        const timerPill = document.getElementById('receptTimer');
+        if (timerPill) timerPill.textContent = `Session: ${mins}:${secs}`;
+      }
+
+      updateTimer();
+      activeTimer = setInterval(updateTimer, 1000);
+
+      // Event listener inside active template
+      document.getElementById('completeBtn').onclick = () => {
+        saveHistory();
+        const idx = state.patients.findIndex(p => p.id === patient.id);
+        state.patients[idx].status = 'completed';
+        state.patients[idx].completedTime = Date.now();
+        state.patients[idx].actualDuration = state.patients[idx].completedTime - state.patients[idx].calledTime;
+        
+        logEvent('emit', 'complete-active', { id: patient.id });
+        syncDashboards();
+      };
+
+      document.getElementById('noshowBtn').onclick = () => {
+        saveHistory();
+        const idx = state.patients.findIndex(p => p.id === patient.id);
+        state.patients[idx].status = 'noshow';
+        state.patients[idx].completedTime = Date.now();
+        
+        logEvent('emit', 'noshow-active', { id: patient.id });
+        syncDashboards();
+      };
+    }
+
+    // Render TV Active Screen
+    function renderDisplayActive(patient) {
+      const container = document.getElementById('billboardContainer');
+      if (!patient) {
+        container.innerHTML = `
+          <div class="animate-fade" style="text-align: center;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.25; margin-bottom: 15px;"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+            <h3 style="font-size: 20px; font-weight: 600;">No Patient Called Yet</h3>
+            <p style="color: var(--text-muted); font-size: 13px; margin-top: 6px;">Please monitor the display for your token number announcement.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const isEmergency = patient.priority;
+      container.innerHTML = `
+        <div class="animate-fade" style="text-align: center;">
+          <div class="badge ${isEmergency ? 'badge-danger' : 'badge-active'}" style="margin-bottom: 12px; padding: 6px 12px;">
+            ${isEmergency ? '🚨 PRIORITY CONSULTATION' : '⚡ NOW SERVING'}
+          </div>
+          <div class="patient-label" style="font-size: 16px;">Token Number</div>
+          <div class="giant-token">#${patient.tokenNumber}</div>
+          <div class="billboard-name">${obfuscateName(patient.name)}</div>
+          
+          <div class="billboard-stats-row">
+            <div class="billboard-stat-box">
+              <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Duration</span>
+              <span style="font-size: 18px; font-weight: 700; font-family: monospace;" id="displayTimer">00:00</span>
+            </div>
+            <div class="billboard-stat-box" style="border-color: rgba(56, 189, 248, 0.15);">
+              <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Location</span>
+              <span style="font-size: 18px; font-weight: 700; color: #38bdf8;">ROOM 1</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Update TV Timer syncs
+      function syncDisplayTimer() {
+        const mins = Math.floor(activeTimerSec / 60).toString().padStart(2, '0');
+        const secs = (activeTimerSec % 60).toString().padStart(2, '0');
+        const displaySpan = document.getElementById('displayTimer');
+        if (displaySpan) displaySpan.textContent = `${mins}:${secs}`;
+      }
+      setInterval(syncDisplayTimer, 1000);
+      syncDisplayTimer();
+    }
+
+    // Render receptionist lineup
+    function renderReceptQueue(waiting) {
+      const tbody = document.getElementById('queueBody');
+      const emptyState = document.getElementById('queueEmptyState');
+      
+      tbody.innerHTML = '';
+      if (waiting.length === 0) {
+        emptyState.style.display = 'block';
+        return;
+      }
+      emptyState.style.display = 'none';
+
+      waiting.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = p.priority ? 'priority-tr' : '';
+        
+        const estStr = p.estimatedWait === 0 ? 'Next Up' : `${p.estimatedWait} mins`;
+        const estBadge = p.estimatedWait === 0 ? 'badge-active' : 'badge-waiting';
+
+        tr.innerHTML = `
+          <td style="font-weight: 700;">#${p.tokenNumber}</td>
+          <td>
+            <span style="font-weight: 600;">${p.name}</span>
+            ${p.priority ? '<span class="priority-pill">PRIORITY</span>' : ''}
+          </td>
+          <td><span class="badge ${estBadge}">${estStr}</span></td>
+          <td style="text-align: right; display: flex; justify-content: flex-end; gap: 6px;">
+            <button class="action-circle-btn up-btn" data-id="${p.id}" title="Move Up">&uarr;</button>
+            <button class="action-circle-btn down-btn" data-id="${p.id}" title="Move Down">&darr;</button>
+            <button class="action-circle-btn delete-btn remove-btn" data-id="${p.id}" title="Remove">&times;</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Bind buttons
+      document.querySelectorAll('.up-btn').forEach(btn => {
+        btn.onclick = () => {
+          saveHistory();
+          const id = btn.getAttribute('data-id');
+          const idx = state.patients.findIndex(p => p.id === id);
+          if (idx !== -1 && idx > 0) {
+            const temp = state.patients[idx];
+            state.patients[idx] = state.patients[idx - 1];
+            state.patients[idx - 1] = temp;
+            logEvent('emit', 'reorder-patient', { id, direction: 'up' });
+            syncDashboards();
+          }
+        };
+      });
+
+      document.querySelectorAll('.down-btn').forEach(btn => {
+        btn.onclick = () => {
+          saveHistory();
+          const id = btn.getAttribute('data-id');
+          const idx = state.patients.findIndex(p => p.id === id);
+          if (idx !== -1 && idx < state.patients.length - 1) {
+            const temp = state.patients[idx];
+            state.patients[idx] = state.patients[idx + 1];
+            state.patients[idx + 1] = temp;
+            logEvent('emit', 'reorder-patient', { id, direction: 'down' });
+            syncDashboards();
+          }
+        };
+      });
+
+      document.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (confirm('Remove patient from the lineup queue?')) {
+            saveHistory();
+            const id = btn.getAttribute('data-id');
+            state.patients = state.patients.filter(p => p.id !== id);
+            logEvent('emit', 'delete-patient', { id });
+            syncDashboards();
+          }
+        };
+      });
+    }
+
+    // Render TV Lineup display
+    function renderDisplayQueue(waiting) {
+      const container = document.getElementById('waitingQueueList');
+      container.innerHTML = '';
+
+      if (waiting.length === 0) {
+        container.innerHTML = `
+          <div class="empty-queue-art animate-fade">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="opacity: 0.25; margin-bottom: 10px;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            <p style="font-size:12px; color: var(--text-dark);">The waitlist is currently empty.</p>
+          </div>
+        `;
+        return;
+      }
+
+      waiting.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = `waiting-card animate-fade ${p.priority ? 'priority-card' : ''}`;
+        
+        let posStr = '';
+        if (idx === 0) posStr = 'Next In Line';
+        else if (idx === 1) posStr = '2nd In Line';
+        else if (idx === 2) posStr = '3rd In Line';
+        else posStr = `${idx + 1}th In Line`;
+
+        const waitEst = p.estimatedWait;
+        const waitText = waitEst === 0 ? 'Next' : `~${waitEst}`;
+
+        div.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="mini-token">#${p.tokenNumber}</div>
+            <div>
+              <div style="font-weight: 700; font-size: 15px;">
+                ${obfuscateName(p.name)}
+                ${p.priority ? '<span class="priority-pill">PRIORITY</span>' : ''}
+              </div>
+              <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">${posStr}</div>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight: 700; font-size: 16px; color:#38bdf8;">${waitText}</div>
+            <div style="font-size: 9px; color: var(--text-muted); text-transform: uppercase;">${waitEst === 0 ? 'serving' : 'mins wait'}</div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // Input Actions Binding
+    document.getElementById('addPatientForm').onsubmit = (e) => {
+      e.preventDefault();
+      saveHistory();
+
+      const nameInput = document.getElementById('patientNameInput');
+      const priorityCheck = document.getElementById('priorityCheckbox');
+      const name = nameInput.value.trim();
+      const priority = priorityCheck.checked;
+
+      state.lastToken++;
+      const patient = {
+        id: '_' + Math.random().toString(36).substr(2, 9),
+        name: name,
+        tokenNumber: state.lastToken,
+        priority: priority,
+        status: 'waiting',
+        checkInTime: Date.now(),
+        calledTime: null,
+        completedTime: null,
+        actualDuration: null,
+        estimatedWait: 0
+      };
+
+      state.patients.push(patient);
+      sortQueue();
+      
+      logEvent('emit', 'add-patient', { name, priority });
+
+      nameInput.value = '';
+      priorityCheck.checked = false;
+      
+      syncDashboards();
+    };
+
+    document.getElementById('callNextBtn').onclick = () => {
+      saveHistory();
+
+      const activeIdx = state.patients.findIndex(p => p.status === 'active');
+      if (activeIdx !== -1) {
+        state.patients[activeIdx].status = 'completed';
+        state.patients[activeIdx].completedTime = Date.now();
+        state.patients[activeIdx].actualDuration = state.patients[activeIdx].completedTime - state.patients[activeIdx].calledTime;
+      }
+
+      const nextIdx = state.patients.findIndex(p => p.status === 'waiting');
+      if (nextIdx !== -1) {
+        const nextPatient = state.patients[nextIdx];
+        nextPatient.status = 'active';
+        nextPatient.calledTime = Date.now();
+        
+        logEvent('emit', 'call-next', { token: nextPatient.tokenNumber });
+        
+        // Simulates server event to announce voice
+        setTimeout(() => {
+          logEvent('rcv', 'announce-patient', { token: nextPatient.tokenNumber, name: nextPatient.name });
+          speakAnnounce(nextPatient.tokenNumber, nextPatient.name);
+        }, 150);
+      } else {
+        logEvent('emit', 'call-next', { status: 'empty' });
+      }
+
+      syncDashboards();
+    };
+
+    document.getElementById('saveConfigBtn').onclick = () => {
+      saveHistory();
+      const duration = parseInt(document.getElementById('avgTimeInput').value) || 10;
+      const status = document.getElementById('doctorStatusSelect').value;
+
+      state.averageTime = duration;
+      state.doctorStatus = status;
+
+      logEvent('emit', 'update-config', { averageTime: duration, doctorStatus: status });
+
+      const saveBtn = document.getElementById('saveConfigBtn');
+      const originalText = saveBtn.textContent;
+      saveBtn.textContent = 'Settings Applied! ✓';
+      saveBtn.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+      
+      setTimeout(() => {
+        saveBtn.textContent = originalText;
+        saveBtn.style.background = '';
+      }, 1500);
+
+      syncDashboards();
+    };
+
+    document.getElementById('undoBtn').onclick = () => {
+      if (stateHistory.length > 0) {
+        const prev = JSON.parse(stateHistory.pop());
+        state = prev;
+        
+        logEvent('emit', 'undo-action', {});
+        
+        if (stateHistory.length === 0) {
+          document.getElementById('undoBar').style.display = 'none';
+        }
+        
+        syncDashboards();
+      }
+    };
+
+    document.getElementById('resetQueueBtn').onclick = () => {
+      if (confirm('⚠️ Clear all tokens and start over for the day?')) {
+        saveHistory();
+        state.patients = [];
+        state.lastToken = 0;
+        
+        logEvent('emit', 'reset-queue', {});
+        syncDashboards();
+      }
+    };
+
+    // Voice synthesize unmuting bypass
+    document.getElementById('audioEnableBtn').onclick = () => {
+      isAudioEnabled = true;
+      document.getElementById('audioBanner').style.display = 'none';
+      speakAnnounce('system', 'Voice announcements enabled');
+    };
+
+    // Load initial mock data
+    function loadMockData() {
+      state.lastToken = 4;
+      state.patients = [
+        { id: 'mock1', name: 'Aarav Mehta', tokenNumber: 1, priority: false, status: 'completed', checkInTime: Date.now() - 3600000, calledTime: Date.now() - 3000000, completedTime: Date.now() - 2400000, actualDuration: 600000 },
+        { id: 'mock2', name: 'Priya Sharma', tokenNumber: 2, priority: true, status: 'active', checkInTime: Date.now() - 2400000, calledTime: Date.now() - 300000, completedTime: null, actualDuration: null },
+        { id: 'mock3', name: 'Dr. Ramesh Kumar', tokenNumber: 3, priority: false, status: 'waiting', checkInTime: Date.now() - 1800000, calledTime: null, completedTime: null, actualDuration: null },
+        { id: 'mock4', name: 'Sunita Deshmukh', tokenNumber: 4, priority: true, status: 'waiting', checkInTime: Date.now() - 600000, calledTime: null, completedTime: null, actualDuration: null }
+      ];
+      sortQueue();
+      syncDashboards(true);
+    }
+
+    loadMockData();
+  </script>
+</body>
+</html>
